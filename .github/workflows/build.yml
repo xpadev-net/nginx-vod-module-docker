@@ -5,8 +5,14 @@ on:
     branches:
       - master
   schedule:
-    - cron: "0 0 * * 0"
+    # 毎日アップストリームの更新を確認する（更新がなければビルドはスキップされる）
+    - cron: "17 0 * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: "同一タグのイメージが存在してもビルドし直す（ベースイメージ更新の反映用）"
+        type: boolean
+        default: false
 
 env:
   REGISTRY: ghcr.io
@@ -28,10 +34,12 @@ jobs:
       - name: バージョン情報を解決
         id: resolve
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
 
-          NGINX_RELEASE="$(curl -fsSL https://api.github.com/repos/nginx/nginx/releases/latest \
+          NGINX_RELEASE="$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" https://api.github.com/repos/nginx/nginx/releases/latest \
             | jq -r '.tag_name // empty')"
           NGINX_VERSION="${NGINX_RELEASE#release-}"
           if [ -z "$NGINX_VERSION" ]; then
@@ -39,7 +47,7 @@ jobs:
             exit 1
           fi
 
-          MODULE_REF="$(curl -fsSL https://api.github.com/repos/dio-az/nginx-vod-module/commits/HEAD \
+          MODULE_REF="$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" https://api.github.com/repos/dio-az/nginx-vod-module/commits/HEAD \
             | jq -r '.sha // empty')"
           if [ -z "$MODULE_REF" ]; then
             echo "nginx-vod-module ref not found" >&2
@@ -70,7 +78,11 @@ jobs:
         run: |
           set -euo pipefail
           TARGET="${{ steps.resolve.outputs.image_path }}:${{ steps.resolve.outputs.tag }}"
-          if docker manifest inspect "$TARGET" > /dev/null 2>&1; then
+          if [ "${{ inputs.force }}" = "true" ]; then
+            echo "Force build requested"
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          elif docker manifest inspect "$TARGET" > /dev/null 2>&1; then
             echo "Image exists: $TARGET"
             echo "exists=true" >> "$GITHUB_OUTPUT"
             echo "should_build=false" >> "$GITHUB_OUTPUT"
