@@ -100,7 +100,7 @@ jobs:
           push: true
           tags: |
             ${{ steps.resolve.outputs.image_path }}:${{ steps.resolve.outputs.tag }}
-            ${{ steps.resolve.outputs.image_path }}:latest
+            ${{ github.ref == 'refs/heads/master' && format('{0}:latest', steps.resolve.outputs.image_path) || '' }}
           labels: |
             org.opencontainers.image.title=nginx-vod-module-docker
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
