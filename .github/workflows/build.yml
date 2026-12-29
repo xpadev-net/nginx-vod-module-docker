@@ -16,6 +16,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
+  MODULE_REPOSITORY: xpadev-net/nginx-vod-module
 
 jobs:
   build:
@@ -47,7 +48,7 @@ jobs:
             exit 1
           fi
 
-          MODULE_REF="$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" https://api.github.com/repos/dio-az/nginx-vod-module/commits/HEAD \
+          MODULE_REF="$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" "https://api.github.com/repos/${MODULE_REPOSITORY}/commits/HEAD" \
             | jq -r '.sha // empty')"
           if [ -z "$MODULE_REF" ]; then
             echo "nginx-vod-module ref not found" >&2

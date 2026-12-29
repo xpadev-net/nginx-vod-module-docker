@@ -3,6 +3,7 @@ FROM debian:trixie-slim AS builder
 
 # Workflowから受け取る値（未指定時は既存ロジックにフォールバック）
 ARG NGINX_VERSION=""
+ARG NGX_VOD_REPOSITORY_URL="https://github.com/xpadev-net/nginx-vod-module.git"
 ARG NGX_VOD_REF=""
 
 # 必要なパッケージのインストール
@@ -46,7 +47,7 @@ RUN NGINX_LATEST=$(wget -qO- http://nginx.org/en/download.html | \
 
 # nginx-vod-moduleのソースコードをクローン
 WORKDIR /usr/local/src
-RUN git clone https://github.com/dio-az/nginx-vod-module.git && \
+RUN git clone "$NGX_VOD_REPOSITORY_URL" nginx-vod-module && \
     cd nginx-vod-module && \
     if [ -n "$NGX_VOD_REF" ]; then \
         git checkout "$NGX_VOD_REF"; \
